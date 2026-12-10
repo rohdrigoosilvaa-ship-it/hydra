@@ -3,13 +3,14 @@ import { PrismaService } from "../../core/prisma/prisma.service";
 import { PERMISSIONS } from "../../core/permissions/permissions";
 import type { RoleAssignmentClaim } from "../../core/auth/jwt.types";
 import type { CreatePgrRiskDto, UpdatePgrRiskDto } from "./dto/pgr.dto";
-import { NOT_EVALUATED, computeRiskLevel, riskClassification } from "./risk-level.util";
+import { NOT_EVALUATED, computeRiskLevel, exceedsLimit, exposureFloor, riskClassification } from "./risk-level.util";
 import { assertCompanyInScope, relatedCompanyScopeWhere } from "../org/scope.util";
 
 /** Probabilidade e severidade → nível e classificação; sem os dois, o risco fica "não avaliado" (nunca "aceitável"). */
-function evaluate(probability: number | null | undefined, severity: number | null | undefined) {
-  if (probability == null || severity == null) return { ...NOT_EVALUATED };
-  const level = computeRiskLevel(probability, severity);
+function evaluate(rawProbability: number | null | undefined, severity: number | null | undefined, value?: unknown, limit?: unknown) {
+  if (rawProbability == null || severity == null) return { ...NOT_EVALUATED };
+  const probability = exposureFloor(rawProbability, value, limit)!;
+  const level = computeRiskLevel(probability, severity, exceedsLimit(value, limit));
   return { probability, severity, riskLevel: level, classification: riskClassification(level), evaluated: true };
 }
 
@@ -40,7 +41,7 @@ export class PgrRisksService {
       data: {
         ...dto,
         measurementDate: toDate(dto.measurementDate),
-        ...evaluate(dto.probability, dto.severity),
+        ...evaluate(dto.probability, dto.severity, dto.measurementValue, dto.measurementLimit),
         tenantId,
         createdById: userId,
         updatedById: userId,
@@ -63,7 +64,7 @@ export class PgrRisksService {
       data: {
         ...dto,
         measurementDate: toDate(dto.measurementDate),
-        ...evaluate(probability, severity),
+        ...evaluate(probability, severity, dto.measurementValue !== undefined ? dto.measurementValue : risk.measurementValue, dto.measurementLimit !== undefined ? dto.measurementLimit : risk.measurementLimit),
         updatedById: userId,
       },
       include: { hazard: true, ghe: true },

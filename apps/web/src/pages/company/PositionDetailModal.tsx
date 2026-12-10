@@ -7,7 +7,7 @@ import { EXPOSURE_LABEL, NewProtectionModal, ProtectionBox, RISK_CATEGORY_LABEL,
 import { RiskCategoryBadge } from "../../components/risk/RiskCategoryBadge";
 import { EMPTY_MEASUREMENT, NoiseMeasurementFields, isNoiseHazard, measurementFrom, measurementPayload, type Measurement } from "../../components/risk/NoiseMeasurement";
 import { RiskAssessment, type Assessment } from "../../components/risk/RiskAssessment";
-import { riskResult } from "../../lib/risk-assessment";
+import { exceedsLimit, riskResult } from "../../lib/risk-assessment";
 import type { ExposureType, Hazard, Position, PositionRisk, ProtectionEquipment, WorkEnvironment } from "../../lib/types";
 
 const DASH = "—";
@@ -90,7 +90,7 @@ export function PositionDetailModal({
             ) : (
               <ul className="mt-3 divide-y divide-line text-sm">
                 {risks.map((r) => {
-                  const res = riskResult(r.probability, r.severity, r.certainty);
+                  const res = riskResult(r.probability, r.severity, r.certainty, exceedsLimit(r.measurementValue, r.measurementLimit));
                   return (
                     <li key={r.hazardId} className="flex items-center justify-between gap-3 py-2">
                       <button type="button" className="min-w-0 text-left" title="Editar risco do cargo" onClick={() => setEditingRisk(r)}>
@@ -345,7 +345,8 @@ function LinkRiskModal({ position, positions, editing, onClose, onSaved }: { pos
 
             <div className="border-t border-line pt-4">
               <p className="mb-3 font-display text-sm font-bold uppercase text-ink">Avaliação do risco</p>
-              <RiskAssessment value={assessment} onChange={setAssessment} />
+              <RiskAssessment value={assessment} onChange={setAssessment} aboveLimit={isNoiseHazard(hazard?.name ?? editing?.hazard.name) && exceedsLimit(measurement.value, measurement.limit)} />
+              <p className="mt-2 text-xs text-ink-muted">Exposição medida acima do limite de tolerância = risco no mínimo Alto, independentemente da matriz.</p>
             </div>
           </>
         )}

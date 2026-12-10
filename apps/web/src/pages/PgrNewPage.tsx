@@ -6,7 +6,7 @@ import { useCompanyFilterStore } from "../lib/company-filter-store";
 import { ModalField } from "../components/ui/modal";
 import { RichTextEditor } from "../components/ui/RichTextEditor";
 import { RiskCategoryBadge } from "../components/risk/RiskCategoryBadge";
-import { riskResult } from "../lib/risk-assessment";
+import { exceedsLimit, riskResult } from "../lib/risk-assessment";
 import { monthLabel } from "./company/ActionScheduleModal";
 import type { ActionSchedule, Company, Position, WorkEnvironment } from "../lib/types";
 
@@ -218,7 +218,7 @@ export function PgrNewPage() {
                   <div className="mt-1 divide-y divide-line rounded-md border border-line">
                     {positionsOf(env.id).flatMap((p) =>
                       (p.risks ?? []).map((r) => {
-                        const res = riskResult(r.probability, r.severity, r.certainty);
+                        const res = riskResult(r.probability, r.severity, r.certainty, exceedsLimit(r.measurementValue, r.measurementLimit));
                         return (
                           <div key={`${p.id}-${r.hazardId}`} className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
                             <span className="w-44 shrink-0 text-ink-muted">{p.name}</span>

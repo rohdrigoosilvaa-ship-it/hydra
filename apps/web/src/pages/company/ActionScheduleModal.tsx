@@ -197,7 +197,7 @@ export function ActionScheduleModal({ companyId, schedule, history, onClose, onS
                 </>
               )}
             </div>
-            {type === "W5H2" && <HistoryArea label="Aferição e acompanhamento" value={it.followUp ?? ""} onChange={(v) => patch(it.key, { followUp: v })} options={past("followUp")} disabled={locked} />}
+            <HistoryArea label="Evidência de conclusão (aferição e acompanhamento)" value={it.followUp ?? ""} onChange={(v) => patch(it.key, { followUp: v })} options={past("followUp")} disabled={locked} />
           </div>
 
           <div className="flex flex-wrap items-end gap-x-4 gap-y-3">

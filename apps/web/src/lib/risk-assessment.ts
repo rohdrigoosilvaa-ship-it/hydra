@@ -48,8 +48,19 @@ export const RESULT_TABLE: Record<number, [string, string, string]> = {
   1: ["Nenhuma ação é necessária", "Nenhuma informação adicional é necessária", "Nenhuma informação adicional é necessária"],
 };
 
-export const riskLevel = (probability: number | null | undefined, severity: number | null | undefined) =>
-  probability && severity ? GRID[probability - 1]![severity - 1]! : null;
+/** Exposição medida acima do limite de tolerância (LT). */
+export const exceedsLimit = (value: unknown, limit: unknown) => {
+  const v = value == null || value === "" ? NaN : Number(value);
+  const l = limit == null || limit === "" ? NaN : Number(limit);
+  return !Number.isNaN(v) && !Number.isNaN(l) && l > 0 && v > l;
+};
+
+/** Nível 1..5 pela matriz; acima do LT vale no mínimo 4 (Alto), independentemente da matriz. */
+export const riskLevel = (probability: number | null | undefined, severity: number | null | undefined, aboveLimit = false) => {
+  if (!probability || !severity) return null;
+  const level = GRID[probability - 1]![severity - 1]!;
+  return aboveLimit ? Math.max(level, 4) : level;
+};
 
 /** Nome e classificação de cada nível (mesmos termos do PGR). */
 export const LEVEL_NAME: Record<number, { name: string; classification: string }> = {
@@ -61,8 +72,8 @@ export const LEVEL_NAME: Record<number, { name: string; classification: string }
 };
 
 /** Resultado = probabilidade × severidade, classificado pela matriz; a ação recomendada depende da certeza da estimativa. */
-export function riskResult(probability?: number | null, severity?: number | null, certainty?: number | null) {
-  const level = riskLevel(probability, severity);
+export function riskResult(probability?: number | null, severity?: number | null, certainty?: number | null, aboveLimit = false) {
+  const level = riskLevel(probability, severity, aboveLimit);
   if (!level || !probability || !severity) return null;
   const { name, classification } = LEVEL_NAME[level]!;
   return {
