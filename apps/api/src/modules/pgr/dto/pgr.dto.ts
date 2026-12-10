@@ -10,7 +10,13 @@ const TRI_STATE = ["SIM", "NAO", "NAO_SE_APLICA"];
 
 export class HazardExamDto {
   @IsString() @MinLength(2) name!: string;
-  @IsOptional() @IsInt() @Min(1) @Max(120) periodicityMonths?: number;
+  /** Periódico, em meses (0 = sem periódico). */
+  @IsOptional() @IsInt() @Min(0) @Max(120) periodicityMonths?: number;
+  @IsOptional() @IsBoolean() onAdmission?: boolean;
+  @IsOptional() @IsInt() @Min(1) @Max(120) afterAdmissionMonths?: number | null;
+  @IsOptional() @IsBoolean() onReturn?: boolean;
+  @IsOptional() @IsBoolean() onChange?: boolean;
+  @IsOptional() @IsBoolean() onDismissal?: boolean;
 }
 
 /** Campos do cadastro de risco (catálogo) além de categoria/nome/código. */

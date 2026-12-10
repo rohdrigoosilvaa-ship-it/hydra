@@ -14,6 +14,14 @@ const UPDATABLE_FIELDS = [
   "hazardPayOpinionConclusion", "unhealthinessOpinionNotes", "unhealthinessOpinionConclusion",
 ];
 
+interface PositionExamFlags {
+  onAdmission: boolean;
+  afterAdmissionMonths: number | null;
+  onReturn: boolean;
+  onChange: boolean;
+  onDismissal: boolean;
+}
+
 const POSITION_INCLUDE = {
   environments: { select: { environmentId: true } },
   risks: {
@@ -23,7 +31,7 @@ const POSITION_INCLUDE = {
     },
     orderBy: { hazard: { name: "asc" } },
   },
-  exams: { select: { id: true, name: true, periodicityMonths: true, hazardId: true }, orderBy: { name: "asc" } },
+  exams: { select: { id: true, name: true, periodicityMonths: true, hazardId: true, onAdmission: true, afterAdmissionMonths: true, onReturn: true, onChange: true, onDismissal: true }, orderBy: { name: "asc" } },
 } as const;
 
 const RISK_COPY_KEYS = [
@@ -163,7 +171,7 @@ export class PositionsService {
               name: item.newName.trim(),
               environments: envIds.size ? { create: [...envIds].map((environmentId) => ({ environmentId })) } : undefined,
               risks: { create: riskRows.map((r) => cloneRisk(r) as never) },
-              exams: { create: examRows.map((x) => ({ tenantId, name: x.name, periodicityMonths: x.periodicityMonths, hazardId: x.hazardId })) },
+              exams: { create: examRows.map((x) => ({ tenantId, name: x.name, periodicityMonths: x.periodicityMonths, hazardId: x.hazardId, onAdmission: x.onAdmission, afterAdmissionMonths: x.afterAdmissionMonths, onReturn: x.onReturn, onChange: x.onChange, onDismissal: x.onDismissal })) },
             },
             select: { id: true },
           }),
@@ -319,12 +327,12 @@ export class PositionsService {
     return { linked: fresh.length };
   }
 
-  async addExams(tenantId: string, id: string, names: string[], assignments: RoleAssignmentClaim[], periodicityMonths = 12) {
+  async addExams(tenantId: string, id: string, names: string[], assignments: RoleAssignmentClaim[], periodicityMonths = 12, flags: Partial<Pick<PositionExamFlags, "onAdmission" | "afterAdmissionMonths" | "onReturn" | "onChange" | "onDismissal">> = {}) {
     await this.assertWritable(tenantId, id, assignments);
     const existing = await this.prisma.positionExam.findMany({ where: { positionId: id }, select: { name: true } });
     const have = new Set(existing.map((e) => e.name.toLowerCase()));
     const fresh = [...new Set(names.map((n) => n.trim()).filter(Boolean))].filter((n) => !have.has(n.toLowerCase()));
-    const res = await this.prisma.positionExam.createMany({ data: fresh.map((name) => ({ tenantId, positionId: id, name, periodicityMonths })) });
+    const res = await this.prisma.positionExam.createMany({ data: fresh.map((name) => ({ tenantId, positionId: id, name, periodicityMonths, ...flags })) });
     return { added: res.count };
   }
 
@@ -346,7 +354,7 @@ export class PositionsService {
     const have = new Set((await this.prisma.positionExam.findMany({ where: { positionId: id }, select: { name: true } })).map((e) => e.name.toLowerCase()));
     const fresh = source.exams.filter((e) => !have.has(e.name.toLowerCase()));
     const res = await this.prisma.positionExam.createMany({
-      data: fresh.map((e) => ({ tenantId, positionId: id, name: e.name, periodicityMonths: e.periodicityMonths, hazardId: null })),
+      data: fresh.map((e) => ({ tenantId, positionId: id, name: e.name, periodicityMonths: e.periodicityMonths, hazardId: null, onAdmission: e.onAdmission, afterAdmissionMonths: e.afterAdmissionMonths, onReturn: e.onReturn, onChange: e.onChange, onDismissal: e.onDismissal })),
     });
     return { added: res.count };
   }

@@ -72,7 +72,13 @@ export class PositionsController {
   @Post(":id/exams")
   @RequirePermission(PERMISSIONS.ORG_POSITION_WRITE)
   addExams(@CurrentUser() user: HydraRequestUser, @Param("id") id: string, @Body() dto: AddPositionExamsDto) {
-    return this.positions.addExams(user.tenantId, id, dto.names, user.assignments, dto.periodicityMonths);
+    return this.positions.addExams(user.tenantId, id, dto.names, user.assignments, dto.periodicityMonths, {
+      onAdmission: dto.onAdmission,
+      afterAdmissionMonths: dto.afterAdmissionMonths,
+      onReturn: dto.onReturn,
+      onChange: dto.onChange,
+      onDismissal: dto.onDismissal,
+    });
   }
 
   @Delete(":id/exams")

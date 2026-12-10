@@ -646,12 +646,18 @@ export class AddPositionExamsDto {
   @MinLength(2, { each: true })
   names!: string[];
 
-  /** Periodicidade em meses (padrão 12). */
+  /** Periódico em meses (padrão 12; 0 = sem periódico). */
   @IsOptional()
   @IsInt()
-  @Min(1)
+  @Min(0)
   @Max(120)
   periodicityMonths?: number;
+
+  @IsOptional() @IsBoolean() onAdmission?: boolean;
+  @IsOptional() @IsInt() @Min(1) @Max(120) afterAdmissionMonths?: number | null;
+  @IsOptional() @IsBoolean() onReturn?: boolean;
+  @IsOptional() @IsBoolean() onChange?: boolean;
+  @IsOptional() @IsBoolean() onDismissal?: boolean;
 }
 
 export class ImportFromPositionDto {
