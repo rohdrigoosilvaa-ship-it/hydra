@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { CheckCircle2, ChevronDown, ChevronRight, Download, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { api } from "../lib/api";
+import { LtcatTexto } from "../components/ltcat/LtcatTexto";
 import { DepartmentPicker, allPositionIds, colabLabel, countFor, useDepartmentSummary, type DepartmentSummary } from "../components/pgr/ghe-department";
 import type { Department, Ghe, LtcatAgent, LtcatDetail, Position, RiskCategory } from "../lib/types";
 
@@ -208,6 +209,16 @@ export function LtcatDetailPage() {
           <LtcatDocumentForm ltcat={ltcat} onClose={() => setShowDocForm(false)} onSaved={() => { setShowDocForm(false); load(); }} />
         )}
       </section>
+
+      <LtcatTexto
+        key={`${ltcat.id}-${ltcat.updatedAt}`}
+        ltcatId={ltcat.id}
+        companyId={ltcat.companyId}
+        modelHtml={ltcat.modelHtml ?? null}
+        epiConfirmed={!!ltcat.epiRequirementsConfirmed}
+        locked={ltcat.status === "APPROVED"}
+        onSaved={load}
+      />
 
       <section className="mt-8">
         <div className="flex items-center justify-between">

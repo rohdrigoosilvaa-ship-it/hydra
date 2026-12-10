@@ -7,13 +7,31 @@ import type { HydraRequestUser } from "../../core/auth/jwt.types";
 import { LtcatService } from "./ltcat.service";
 import { LtcatPdfService } from "./ltcat-pdf.service";
 import { CreateLtcatDto, UpdateLtcatDto } from "./dto/documents.dto";
+import { LtcatProgramService } from "./ltcat-program.service";
+import { ltcatDefaultModelHtml } from "./ltcat-model.util";
+import { assertCompanyInScope } from "../org/scope.util";
 
 @Controller("ltcat")
 export class LtcatController {
   constructor(
     private readonly ltcat: LtcatService,
     private readonly ltcatPdf: LtcatPdfService,
+    private readonly programs: LtcatProgramService,
   ) {}
+
+  @Get("model-default")
+  @RequirePermission(PERMISSIONS.LTCAT_READ)
+  modelDefault() {
+    return { html: ltcatDefaultModelHtml() };
+  }
+
+  /** Setores, GHE, agentes e pendências, montados do cadastro da empresa. */
+  @Get("program")
+  @RequirePermission(PERMISSIONS.LTCAT_READ)
+  program(@CurrentUser() user: HydraRequestUser, @Query("companyId") companyId: string) {
+    assertCompanyInScope(user.assignments, PERMISSIONS.LTCAT_READ, companyId);
+    return this.programs.build(user.tenantId, companyId);
+  }
 
   @Get()
   @RequirePermission(PERMISSIONS.LTCAT_READ)
