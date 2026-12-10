@@ -1,4 +1,4 @@
-import { IsDateString, IsIn, IsOptional, IsString, MinLength } from "class-validator";
+import { IsBoolean, IsDateString, IsIn, IsOptional, IsString, MinLength } from "class-validator";
 import type { RiskCategory, TechnicalReportType } from "@hydra/db";
 
 const REPORT_TYPES: TechnicalReportType[] = [
@@ -73,6 +73,14 @@ class LtcatDocumentFields {
   @IsOptional()
   @IsString()
   technicalResponsibleUf?: string;
+
+  @IsOptional()
+  @IsString()
+  modelHtml?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  epiRequirementsConfirmed?: boolean;
 }
 
 export class CreateLtcatDto extends LtcatDocumentFields {

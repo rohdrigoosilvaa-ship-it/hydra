@@ -1720,6 +1720,10 @@ model Ltcat {
   technicalResponsibleRegistry  String?
   technicalResponsibleCouncil   String?
   technicalResponsibleUf        String?
+  /// Texto editado (HTML) dos capítulos padrão do laudo; vazio = texto padrão.
+  modelHtml                     String?   @db.Text
+  /// O responsável técnico confirmou o atendimento aos requisitos NR-6/NR-1 dos EPIs (nunca é automático).
+  epiRequirementsConfirmed      Boolean   @default(false)
 
   approvedAt   DateTime?
   approvedById String?

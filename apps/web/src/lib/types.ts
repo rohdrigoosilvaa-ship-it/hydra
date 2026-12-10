@@ -310,6 +310,8 @@ export interface Ltcat {
   technicalResponsibleRegistry: string | null;
   technicalResponsibleCouncil: string | null;
   technicalResponsibleUf: string | null;
+  modelHtml?: string | null;
+  epiRequirementsConfirmed?: boolean;
   updatedAt: string;
   _count?: { agents: number };
 }
