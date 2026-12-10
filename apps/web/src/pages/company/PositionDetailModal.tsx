@@ -1,4 +1,5 @@
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import { DEFAULT_EXAM_FLAGS, ExamSituations, examSituationsText, type ExamFlags } from "../../components/positions/ExamSituations";
 import { Download, Plus, Trash2, X } from "lucide-react";
 import { api } from "../../lib/api";
 import { FormModal, ModalField, ModalFrame } from "../../components/ui/modal";
@@ -122,7 +123,7 @@ export function PositionDetailModal({
                   <li key={x.id} className="flex items-center justify-between gap-3 py-2">
                     <span className="text-ink">
                       {x.name}
-                      <span className="ml-2 text-xs text-ink-muted">a cada {x.periodicityMonths} meses{x.hazardId ? " · vem de um risco do cargo" : ""}</span>
+                      <span className="ml-2 text-xs text-ink-muted">{examSituationsText(x) || "sem situação marcada"}{x.hazardId ? " · vem de um risco do cargo" : ""}</span>
                     </span>
                     <button type="button" aria-label={`Remover ${x.name}`} className="text-amber hover:opacity-80" onClick={() => run(() => api.del(`/positions/${position.id}/exams/${x.id}`))}><X size={15} /></button>
                   </li>
@@ -367,6 +368,7 @@ function LinkRiskModal({ position, positions, editing, onClose, onSaved }: { pos
 function AddExamModal({ position, onClose, onSaved }: { position: Position; onClose: () => void; onSaved: () => void }) {
   const [name, setName] = useState("");
   const [months, setMonths] = useState("12");
+  const [flags, setFlags] = useState<ExamFlags>(DEFAULT_EXAM_FLAGS);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -375,7 +377,7 @@ function AddExamModal({ position, onClose, onSaved }: { position: Position; onCl
     setSaving(true);
     setError(null);
     try {
-      await api.post(`/positions/${position.id}/exams`, { names: [name.trim()], periodicityMonths: Number(months) || 12 });
+      await api.post(`/positions/${position.id}/exams`, { names: [name.trim()], periodicityMonths: months === "" || Number.isNaN(Number(months)) ? 12 : Number(months), ...flags });
       onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao salvar.");
@@ -388,8 +390,11 @@ function AddExamModal({ position, onClose, onSaved }: { position: Position; onCl
       <ModalField label="Exame" required>
         <input className="input" placeholder="Ex.: Audiometria" value={name} onChange={(e) => setName(e.target.value)} />
       </ModalField>
-      <ModalField label="Periodicidade (meses)">
-        <input className="input" type="number" min={1} max={120} aria-label="Periodicidade" value={months} onChange={(e) => setMonths(e.target.value)} />
+      <ModalField label="Periodicidade (meses; 0 = sem periódico)">
+        <input className="input" type="number" min={0} max={120} aria-label="Periodicidade" value={months} onChange={(e) => setMonths(e.target.value)} />
+      </ModalField>
+      <ModalField label="Situações em que o exame é feito">
+        <ExamSituations value={flags} onChange={setFlags} />
       </ModalField>
     </FormModal>
   );

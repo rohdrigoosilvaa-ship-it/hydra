@@ -456,7 +456,7 @@ export interface Hazard {
   epcStatus?: string;
   epiStatus?: string;
   protections?: { equipment: ProtectionEquipment }[];
-  exams?: { id?: string; name: string; periodicityMonths: number }[];
+  exams?: { id?: string; name: string; periodicityMonths: number; onAdmission?: boolean; afterAdmissionMonths?: number | null; onReturn?: boolean; onChange?: boolean; onDismissal?: boolean }[];
 }
 
 export interface ProtectionEquipment {
@@ -670,7 +670,7 @@ export interface Position {
   /** Ambientes pelos quais o cargo transita. */
   environments?: { environmentId: string }[];
   risks?: PositionRisk[];
-  exams?: { id: string; name: string; periodicityMonths: number; hazardId: string | null }[];
+  exams?: { id: string; name: string; periodicityMonths: number; hazardId: string | null; onAdmission?: boolean; afterAdmissionMonths?: number | null; onReturn?: boolean; onChange?: boolean; onDismissal?: boolean }[];
 }
 
 export type EnvironmentUnitType = "MATRIZ" | "FILIAL";

@@ -1006,6 +1006,23 @@ model Pcmso {
   createdById   String?
   updatedById   String?
 
+  /// Código livre do documento (ex.: PCMSO-2026-001).
+  code                 String?
+  /// Data do documento (aparece no cabeçalho).
+  issuedAt             DateTime?
+  /// Médico coordenador — sem estes dados o documento marca "Pendente de confirmação" (nada é assinado automaticamente).
+  coordinatorName      String?
+  coordinatorCrm       String?
+  coordinatorUf        String?
+  coordinatorSpecialty String?
+  /// Médicos examinadores (um por linha: nome - CRM) — item "Médico examinador".
+  examinersText        String?   @db.Text
+  /// Texto do documento editável (capítulos 1 a 13 em HTML) — substitui o texto padrão no PDF.
+  modelHtml            String?   @db.Text
+  description          String?   @db.Text
+  /// Planos / cronogramas de ação da empresa anexados (Plano de ação do PCMSO).
+  scheduleIds          String[]
+
   exams MedicalExam[]
 
   @@index([tenantId])
@@ -2670,15 +2687,21 @@ model PositionRiskProtection {
 
 /// Exame ocupacional exigido para o cargo.
 model PositionExam {
-  id                String   @id @default(cuid())
-  tenantId          String
-  positionId        String
-  name              String
+  id                   String   @id @default(cuid())
+  tenantId             String
+  positionId           String
+  name                 String
   /// Periodicidade do exame em meses (padrão: 12 = anual).
-  periodicityMonths Int      @default(12)
+  periodicityMonths    Int      @default(12)
   /// Risco que originou o exame (vem do cadastro do risco); vazio = lançado à mão no cargo.
-  hazardId          String?
-  createdAt         DateTime @default(now())
+  hazardId             String?
+  /// Em quais situações o exame é feito (NR-7); o periódico é a periodicidade em meses (0 = sem periódico).
+  onAdmission          Boolean  @default(true)
+  afterAdmissionMonths Int?
+  onReturn             Boolean  @default(false)
+  onChange             Boolean  @default(true)
+  onDismissal          Boolean  @default(false)
+  createdAt            DateTime @default(now())
 
   position Position @relation(fields: [positionId], references: [id], onDelete: Cascade)
 
@@ -2797,11 +2820,18 @@ model ActionScheduleItem {
 
 /// Exame que o risco exige (ex.: audiometria para ruído), com a periodicidade em meses.
 model HazardExam {
-  id                String @id @default(cuid())
-  tenantId          String
-  hazardId          String
-  name              String
-  periodicityMonths Int    @default(12)
+  id                   String  @id @default(cuid())
+  tenantId             String
+  hazardId             String
+  name                 String
+  periodicityMonths    Int     @default(12)
+  /// Em quais situações o exame é feito (NR-7): admissional, após a admissão (meses), retorno ao trabalho,
+  /// mudança de função e demissional. A periodicidade em meses é o "periódico" (0 = não tem periódico).
+  onAdmission          Boolean @default(true)
+  afterAdmissionMonths Int?
+  onReturn             Boolean @default(false)
+  onChange             Boolean @default(true)
+  onDismissal          Boolean @default(false)
 
   hazard Hazard @relation(fields: [hazardId], references: [id], onDelete: Cascade)
 

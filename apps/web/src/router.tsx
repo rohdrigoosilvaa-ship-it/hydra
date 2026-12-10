@@ -21,6 +21,7 @@ import { EmployeeDetailPage } from "./pages/EmployeeDetailPage";
 import { PgrListPage } from "./pages/PgrListPage";
 import { PgrDetailPage } from "./pages/PgrDetailPage";
 import { PgrNewPage } from "./pages/PgrNewPage";
+import { PcmsoListPage, PcmsoEditorPage } from "./pages/PcmsoPages";
 import { ActionsPage } from "./pages/ActionsPage";
 import { HealthPage } from "./pages/HealthPage";
 import { OccurrencesPage } from "./pages/OccurrencesPage";
@@ -123,7 +124,7 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <Navigate to="pgr" replace /> },
               { path: "pgr", element: <PgrListPage /> },
-              { path: "pcmso", element: <ComingSoonPage title="PCMSO" description="Programa de Controle Médico de Saúde Ocupacional da empresa." /> },
+              { path: "pcmso", element: <PcmsoListPage /> },
               { path: "ltcat", element: <LtcatPage /> },
               { path: "gro", element: <Nr01GroPage /> },
               { path: "ergonomico", element: <ComingSoonPage title="Laudo Ergonômico" description="Análise ergonômica do trabalho (AET) e laudo ergonômico da empresa." /> },
@@ -158,6 +159,9 @@ export const router = createBrowserRouter([
       { path: "pgr", element: <PgrListPage /> },
       { path: "pgr/novo", element: <PgrNewPage /> },
       { path: "pgr/:id", element: <PgrDetailPage /> },
+      { path: "pcmso", element: <PcmsoListPage /> },
+      { path: "pcmso/novo", element: <PcmsoEditorPage /> },
+      { path: "pcmso/:id", element: <PcmsoEditorPage /> },
       { path: "acoes", element: <ActionsPage /> },
       { path: "saude", element: <HealthPage /> },
       { path: "incidentes", element: <OccurrencesPage /> },

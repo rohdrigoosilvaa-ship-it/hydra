@@ -34,7 +34,113 @@ export class CreatePcmsoDto {
   @IsOptional()
   @IsDateString()
   validUntil?: string;
+
+  @IsOptional()
+  @IsDateString()
+  issuedAt?: string;
+
+  @IsOptional()
+  @IsString()
+  code?: string;
+
+  @IsOptional()
+  @IsString()
+  coordinatorName?: string;
+
+  @IsOptional()
+  @IsString()
+  coordinatorCrm?: string;
+
+  @IsOptional()
+  @IsString()
+  coordinatorUf?: string;
+
+  @IsOptional()
+  @IsString()
+  coordinatorSpecialty?: string;
+
+  @IsOptional()
+  @IsString()
+  examinersText?: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsString()
+  modelHtml?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  scheduleIds?: string[];
 }
+
+export class UpdatePcmsoDto {
+  @IsOptional()
+  @IsString()
+  branchId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  responsibleId?: string;
+
+  @IsOptional()
+  @IsDateString()
+  validFrom?: string;
+
+  @IsOptional()
+  @IsDateString()
+  validUntil?: string;
+
+  @IsOptional()
+  @IsDateString()
+  issuedAt?: string;
+
+  @IsOptional()
+  @IsString()
+  code?: string;
+
+  @IsOptional()
+  @IsString()
+  coordinatorName?: string;
+
+  @IsOptional()
+  @IsString()
+  coordinatorCrm?: string;
+
+  @IsOptional()
+  @IsString()
+  coordinatorUf?: string;
+
+  @IsOptional()
+  @IsString()
+  coordinatorSpecialty?: string;
+
+  @IsOptional()
+  @IsString()
+  examinersText?: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsString()
+  modelHtml?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  scheduleIds?: string[];
+}
+
 
 export class MedicalExamItemDto {
   @IsString()

@@ -4,9 +4,23 @@ import type { CreateHazardDto, UpdateHazardDto } from "./dto/pgr.dto";
 import { syncPositionExams } from "../org/position-exams.util";
 import { MASTER_HAZARDS, MASTER_HAZARDS_REF } from "./master-hazards.data";
 
+/** Exame do risco → linha do banco, com as marcações por situação (padrão: admissional e mudança de função; periódico anual). */
+function examRow(tenantId: string, e: { name: string; periodicityMonths?: number; onAdmission?: boolean; afterAdmissionMonths?: number | null; onReturn?: boolean; onChange?: boolean; onDismissal?: boolean }) {
+  return {
+    tenantId,
+    name: e.name.trim(),
+    periodicityMonths: e.periodicityMonths ?? 12,
+    onAdmission: e.onAdmission ?? true,
+    afterAdmissionMonths: e.afterAdmissionMonths ?? null,
+    onReturn: e.onReturn ?? false,
+    onChange: e.onChange ?? true,
+    onDismissal: e.onDismissal ?? false,
+  };
+}
+
 const HAZARD_INCLUDE = {
   protections: { select: { equipment: { select: { id: true, kind: true, name: true } } } },
-  exams: { select: { id: true, name: true, periodicityMonths: true }, orderBy: { name: "asc" } },
+  exams: { select: { id: true, name: true, periodicityMonths: true, onAdmission: true, afterAdmissionMonths: true, onReturn: true, onChange: true, onDismissal: true }, orderBy: { name: "asc" } },
 } as const;
 
 @Injectable()
@@ -35,7 +49,7 @@ export class HazardsService {
         ...rest,
         tenantId,
         protections: { create: ids.map((equipmentId) => ({ equipmentId })) },
-        exams: { create: (exams ?? []).map((e) => ({ tenantId, name: e.name.trim(), periodicityMonths: e.periodicityMonths ?? 12 })) },
+        exams: { create: (exams ?? []).map((e) => examRow(tenantId, e)) },
       },
       include: HAZARD_INCLUDE,
     });
@@ -56,7 +70,7 @@ export class HazardsService {
       if (exams) {
         await tx.hazardExam.deleteMany({ where: { hazardId: id } });
         if (exams.length) {
-          await tx.hazardExam.createMany({ data: exams.map((e) => ({ tenantId, hazardId: id, name: e.name.trim(), periodicityMonths: e.periodicityMonths ?? 12 })) });
+          await tx.hazardExam.createMany({ data: exams.map((e) => ({ hazardId: id, ...examRow(tenantId, e) })) });
         }
         // cargos que têm este risco passam a ter os exames atualizados
         const linked = await tx.positionRisk.findMany({ where: { hazardId: id }, select: { positionId: true } });

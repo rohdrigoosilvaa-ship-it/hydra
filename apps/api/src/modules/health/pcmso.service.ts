@@ -2,7 +2,7 @@ import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/commo
 import { PrismaService } from "../../core/prisma/prisma.service";
 import { PERMISSIONS } from "../../core/permissions/permissions";
 import type { RoleAssignmentClaim } from "../../core/auth/jwt.types";
-import type { CreatePcmsoDto } from "./dto/health.dto";
+import type { CreatePcmsoDto, UpdatePcmsoDto } from "./dto/health.dto";
 import { assertCompanyInScope, companyScopeWhere } from "../org/scope.util";
 
 @Injectable()
@@ -24,7 +24,8 @@ export class PcmsoService {
       include: { exams: true },
     });
     if (!doc) throw new NotFoundException("PCMSO não encontrado.");
-    return doc;
+    const company = await this.prisma.company.findUnique({ where: { id: doc.companyId }, select: { id: true, name: true, legalName: true } });
+    return { ...doc, company };
   }
 
   create(tenantId: string, dto: CreatePcmsoDto, userId: string, assignments: RoleAssignmentClaim[]) {
@@ -34,6 +35,7 @@ export class PcmsoService {
         ...dto,
         validFrom: dto.validFrom ? new Date(dto.validFrom) : undefined,
         validUntil: dto.validUntil ? new Date(dto.validUntil) : undefined,
+        issuedAt: dto.issuedAt ? new Date(dto.issuedAt) : undefined,
         tenantId,
         createdById: userId,
         updatedById: userId,
@@ -50,5 +52,31 @@ export class PcmsoService {
       where: { id },
       data: { status: "APPROVED", approvedAt: new Date(), approvedById: userId, updatedById: userId },
     });
+  }
+
+  async update(tenantId: string, id: string, dto: UpdatePcmsoDto, userId: string, assignments: RoleAssignmentClaim[]) {
+    const where = companyScopeWhere(assignments, PERMISSIONS.HEALTH_WRITE, tenantId);
+    const doc = await this.prisma.pcmso.findFirst({ where: { ...where, id, deletedAt: null } });
+    if (!doc) throw new NotFoundException("PCMSO não encontrado.");
+    if (doc.status === "APPROVED") throw new ForbiddenException("PCMSO aprovado não pode ser alterado.");
+    const date = (v?: string) => (v === undefined ? undefined : v ? new Date(v) : null);
+    return this.prisma.pcmso.update({
+      where: { id },
+      data: {
+        ...dto,
+        validFrom: date(dto.validFrom),
+        validUntil: date(dto.validUntil),
+        issuedAt: date(dto.issuedAt),
+        updatedById: userId,
+      },
+    });
+  }
+
+  async remove(tenantId: string, id: string, userId: string, assignments: RoleAssignmentClaim[]) {
+    const where = companyScopeWhere(assignments, PERMISSIONS.HEALTH_WRITE, tenantId);
+    const doc = await this.prisma.pcmso.findFirst({ where: { ...where, id, deletedAt: null } });
+    if (!doc) throw new NotFoundException("PCMSO não encontrado.");
+    await this.prisma.pcmso.update({ where: { id }, data: { deletedAt: new Date(), updatedById: userId } });
+    return { ok: true };
   }
 }
