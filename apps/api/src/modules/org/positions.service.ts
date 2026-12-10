@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { exposureFloor } from "../pgr/risk-level.util";
 import { PrismaService } from "../../core/prisma/prisma.service";
 import { PERMISSIONS } from "../../core/permissions/permissions";
 import type { RoleAssignmentClaim } from "../../core/auth/jwt.types";
@@ -283,7 +284,11 @@ export class PositionsService {
       insertInAso: pick("insertInAso") ?? true,
       epcStatus: pick("epcStatus") ?? "NAO_SE_APLICA",
       epiStatus: pick("epiStatus") ?? "NAO_SE_APLICA",
-      probability: over.probability !== undefined ? over.probability : (base.probability ?? null),
+      probability: exposureFloor(
+        over.probability !== undefined ? over.probability : (base.probability ?? null),
+        over.measurementValue !== undefined ? over.measurementValue : base.measurementValue,
+        over.measurementLimit !== undefined ? over.measurementLimit : base.measurementLimit,
+      ) ?? null,
       severity: over.severity !== undefined ? over.severity : (base.severity ?? null),
       certainty: over.certainty !== undefined ? over.certainty : (base.certainty ?? null),
       measurementCompany: over.measurementCompany !== undefined ? over.measurementCompany : (base.measurementCompany ?? null),

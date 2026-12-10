@@ -45,6 +45,7 @@ const RISK_CLASSIFICATION: Record<string, string> = {
 const PROBABILITY_LABEL: Record<number, string> = { 1: "Raro", 2: "Pouco provável", 3: "Possível", 4: "Provável", 5: "Muito provável" };
 const SEVERITY_LABEL: Record<number, string> = { 1: "Leve", 2: "Baixa", 3: "Moderada", 4: "Alta", 5: "Extrema" };
 const NOT_EVALUATED_TEXT = "Pendente de avaliação";
+const PENDENTE_TXT = "Pendente de confirmação";
 
 const MARGIN = 50;
 const PAGE_WIDTH = 595.28; // A4 pt
@@ -267,6 +268,7 @@ export class PgrPdfService {
         size: "A4",
         margins: { top: CONTENT_TOP, left: MARGIN, right: MARGIN, bottom: PAGE_HEIGHT - CONTENT_BOTTOM },
         autoFirstPage: false,
+        bufferPages: true,
       });
       doc.registerFont("Poppins-Bold", Buffer.from(POPPINS_BOLD_BASE64, "base64"));
       doc.registerFont("Poppins-SemiBold", Buffer.from(POPPINS_SEMIBOLD_BASE64, "base64"));
@@ -332,6 +334,16 @@ export class PgrPdfService {
       // ------------------------------------------------------------------
       // Helpers de layout
       // ------------------------------------------------------------------
+      // página em que cada seção começa (para os números do sumário)
+      const sectionPage = new Map<string, number>();
+      const markSection = (key: string) => {
+        if (!sectionPage.has(key)) sectionPage.set(key, doc.bufferedPageRange().count);
+      };
+      const markFromTitle = (text: string) => {
+        const m = text.match(/^\s*(\d+(?:\.\d+)?)[.\s]/);
+        if (m) markSection(m[1]!);
+      };
+
       function ensureSpace(height: number) {
         if (doc.y + height > CONTENT_BOTTOM) doc.addPage();
       }
@@ -380,12 +392,14 @@ export class PgrPdfService {
 
       function heading1(text: string) {
         ensureSpace(60);
+        markFromTitle(text);
         doc.font("Poppins-Bold").fontSize(14).fillColor(C_GREEN_DARK).text(nfc(text), MARGIN, doc.y, { width: CONTENT_WIDTH });
         gap(8);
       }
 
       function heading2(text: string) {
         ensureSpace(50);
+        markFromTitle(text);
         doc.font("Poppins-SemiBold").fontSize(11.5).fillColor(C_BODY).text(nfc(text), MARGIN, doc.y, { width: CONTENT_WIDTH });
         gap(5);
       }
@@ -589,7 +603,10 @@ export class PgrPdfService {
       doc.addPage();
       doc.font("Poppins-Bold").fontSize(20).fillColor(C_INK).text("Sumário", MARGIN, 58, { width: CONTENT_WIDTH, align: "center" });
       gap(26);
+      const tocPageIndex = doc.bufferedPageRange().count - 1;
+      const tocEntries: { key: string; y: number }[] = [];
       for (const entry of T.SUMARIO) {
+        tocEntries.push({ key: entry.match(/^(\d+(?:\.\d+)?)/)?.[1] ?? "", y: doc.y });
         // número em negrito, resto normal ("5.1 - ANTECIPAÇÃO")
         const m = entry.match(/^(\d+(?:\.\d+)?)(\s*[-–]\s*)(.*)$/);
         doc.fontSize(11).fillColor(C_BODY);
@@ -651,6 +668,9 @@ export class PgrPdfService {
       drawProbabilidadeTables();
       gap(10);
       paragraph(T.TEXTO_NIVEIS);
+      paragraph(T.REGRA_ACIMA_LT);
+      paragraph(T.CORRESPONDENCIA_CLASSIFICACAO);
+      paragraph(T.HIERARQUIA_CONTROLES);
 
       // ---- Matriz 4x4 ----
       doc.addPage();
@@ -694,8 +714,9 @@ export class PgrPdfService {
       // 6. Inventário de Riscos — divisória + Unidade + GHEs
       // ------------------------------------------------------------------
       doc.addPage();
+      markSection("6");
       doc.rect(MARGIN, 280, 54, 5).fill(C_GREEN);
-      doc.font("Poppins-Bold").fontSize(30).fillColor(C_INK).text("Inventário de\nRiscos", MARGIN, 304, { width: CONTENT_WIDTH });
+      doc.font("Poppins-Bold").fontSize(30).fillColor(C_INK).text("6.\nInventário de\nRiscos", MARGIN, 304, { width: CONTENT_WIDTH });
 
       drawUnidadePage();
       for (const ghe of pgr.ghes) drawGhePages(ghe);
@@ -704,7 +725,6 @@ export class PgrPdfService {
       // 7-10 + Pendências + 11 Responsáveis + 12 Anexos
       // ------------------------------------------------------------------
       doc.addPage();
-      eyebrow("Conclusão PGR");
       chapter(7, "7. DIVULGAÇÕES DO PROGRAMA", () => {
         for (const p of T.DIVULGACOES) paragraph(p);
       });
@@ -715,6 +735,10 @@ export class PgrPdfService {
       gap(6);
       chapter(9, "9. GARANTIA DE IMPLEMENTAÇÃO DO PROGRAMA DE GERENCIAMENTO DE RISCO", () => {
         paragraph(T.GARANTIA_IMPLEMENTACAO);
+        for (const g of T.GESTAO_NR1) {
+          heading2(g.title);
+          paragraph(g.text);
+        }
       });
       gap(6);
       chapter(10, "10. CONSIDERAÇÕES GERAIS", () => {
@@ -756,9 +780,18 @@ export class PgrPdfService {
         });
       }
 
-      // ---- 11 Responsáveis ----
+      // ---- 11 Plano de ação e cronograma (antes das assinaturas) ----
+      if (hasPlano()) {
+        doc.addPage();
+        heading1("11. PLANO DE AÇÃO E CRONOGRAMA");
+        drawPlanoAcoes(false);
+        drawCronograma(false);
+        drawPlanosDeAcao(false);
+      }
+
+      // ---- 12 Responsáveis ----
       doc.addPage();
-      heading1("11. RESPONSÁVEIS");
+      heading1("12. RESPONSÁVEIS");
       paragraph(T.RESPONSAVEIS_TEXTO);
       gap(56);
       doc.font("Helvetica-Bold").fontSize(10.5).fillColor(C_BODY).text("Responsável Técnico pelo Documento:", MARGIN, doc.y, { width: CONTENT_WIDTH });
@@ -780,7 +813,7 @@ export class PgrPdfService {
 
       // ---- 12 Anexos ----
       doc.addPage();
-      heading1("12. ANEXOS");
+      heading1("13. ANEXOS");
       gap(8);
       for (const item of T.ANEXOS_LISTA) {
         doc.font("Helvetica-Bold").fontSize(11).fillColor(C_INK).text(item, MARGIN, doc.y, { width: CONTENT_WIDTH });
@@ -788,11 +821,17 @@ export class PgrPdfService {
       }
 
       drawFichaEpiBlank();
-      drawPlanoAcoes();
-      drawCronograma();
-      drawPlanosDeAcao();
       drawAnexosEnviados();
 
+      // números de página no sumário (as páginas ficam em buffer até o fim)
+      doc.switchToPage(tocPageIndex);
+      for (const e of tocEntries) {
+        const pg = sectionPage.get(e.key);
+        if (!pg) continue;
+        doc.page.margins.bottom = 0;
+        doc.font("Helvetica").fontSize(11).fillColor(C_BODY).text(String(pg), MARGIN, e.y, { width: CONTENT_WIDTH, align: "right", lineBreak: false });
+      }
+      doc.flushPages();
       doc.end();
 
       // ==================================================================
@@ -823,7 +862,7 @@ export class PgrPdfService {
         const rightX = MARGIN + tableW + 14;
         const top = doc.y;
         const barH = 22;
-        const rowH = 52;
+        const rowH = 86;
 
         const drawBar = (x: number, title: string) => {
           doc.rect(x, top, tableW, barH).fill(C_GRAY_BAR);
@@ -841,7 +880,7 @@ export class PgrPdfService {
           doc.rect(leftX + lvlW, y, nameW, rowH).fill(LEVEL_TINT[r.level]!);
           doc.font("Helvetica-Bold").fontSize(8).fillColor(C_INK).text(r.title, leftX + lvlW + 5, y + 8, { width: nameW - 8, lineBreak: false });
           doc.font("Helvetica").fontSize(7).fillColor(C_BODY).text(r.subtitle, leftX + lvlW + 5, y + 22, { width: nameW - 8, lineGap: 1 });
-          doc.font("Helvetica").fontSize(7).fillColor(C_BODY).text(`${r.line1}\n${r.line2}`, leftX + lvlW + nameW + 5, y + 6, { width: tableW - lvlW - nameW - 10, lineGap: 1 });
+          doc.font("Helvetica").fontSize(7).fillColor(C_BODY).text(`${r.line1}\n${r.line2}\n${r.line3}`, leftX + lvlW + nameW + 5, y + 6, { width: tableW - lvlW - nameW - 10, lineGap: 1 });
           doc.rect(leftX, y, tableW, rowH).lineWidth(0.6).strokeColor(C_LINE).stroke();
         });
 
@@ -902,6 +941,8 @@ export class PgrPdfService {
         gap(8);
         doc.font("Helvetica").fontSize(10.5).fillColor(C_BODY);
         doc.text(legalName, MARGIN, doc.y, { width: CONTENT_WIDTH });
+        if (company?.legalName && company?.name && nfc(company.name).trim().toLowerCase() !== nfc(company.legalName).trim().toLowerCase())
+          doc.text(`Nome fantasia: ${nfc(company.name)}`, MARGIN, doc.y, { width: CONTENT_WIDTH });
         if (cnpj) doc.text(cnpj, MARGIN, doc.y, { width: CONTENT_WIDTH });
         gap(10);
 
@@ -1046,7 +1087,7 @@ export class PgrPdfService {
         doc.addPage();
         bar("Quadro Consolidado", { align: "left", font: "Helvetica-Bold", size: 9.5 });
         drawRow([{ text: `Inventário de Risco - ${nfc(ghe.name).toUpperCase()}`, w: CONTENT_WIDTH, fill: C_GRAY_ROW, color: C_INK, font: "Helvetica-Bold", size: 9 }], { minH: 22 });
-        const cw = [frac(0.2), frac(0.22), frac(0.09), frac(0.11), frac(0.14), frac(0.15), frac(0.09)];
+        const cw = [frac(0.19), frac(0.2), frac(0.08), frac(0.1), frac(0.14), frac(0.14), frac(0.15)];
         const head = (t: string, i: number, align: "left" | "center" = "left") =>
           ({ text: t, w: cw[i]!, font: "Helvetica-Bold", size: 8.5, color: C_INK, align }) as Cell;
         drawRow(
@@ -1055,6 +1096,17 @@ export class PgrPdfService {
         );
         for (const r of ghe.risks) {
           const cat = r.hazard.category as string;
+          if (/^aus.{1,2}ncia/i.test(nfc(r.hazard.name).trim())) {
+            // ausência de agente não recebe nível: é só a declaração de inexistência
+            drawRow(
+              [
+                { text: r.hazard.name, w: cw[0]!, size: 8.5, color: CATEGORY_TEXT_COLOR[cat] ?? C_BODY, align: "center" },
+                { text: "Sem agente nocivo para fins de S-2240", w: CONTENT_WIDTH - cw[0]!, size: 8.5, color: C_MUTED, align: "center" },
+              ],
+              { minH: 30, pad: 5 },
+            );
+            continue;
+          }
           drawRow(
             [
               { text: r.hazard.name, w: cw[0]!, size: 8.5, color: CATEGORY_TEXT_COLOR[cat] ?? C_BODY, align: "center" },
@@ -1353,7 +1405,12 @@ export class PgrPdfService {
       }
 
       /** Planos / cronogramas de ação da empresa incluídos no PGR: uma tabela por plano. */
-      function drawPlanosDeAcao() {
+      function hasPlano(): boolean {
+        const fields = [pgr.procedimentoTrabalho, pgr.treinamentosNecessarios, pgr.episRecomendados, pgr.metasPrioridades];
+        return fields.some((v) => v && String(v).trim()) || (pgr.cronograma as any[]).length > 0 || (pgr.schedules as any[]).length > 0;
+      }
+
+      function drawPlanosDeAcao(_firstOnPage = true) {
         const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
         const mes = (ym: string) => `${MESES[Number(ym.slice(5, 7)) - 1]}/${ym.slice(2, 4)}`;
         const dataBr = (d: Date) => d.toISOString().slice(0, 10).split("-").reverse().join("/");
@@ -1362,14 +1419,15 @@ export class PgrPdfService {
           heading2Green(`Plano / Cronograma de Ações — ${sch.name}`);
           const start = sch.startMonth.toISOString().slice(0, 7);
           paragraph(
-            `Autor: ${sch.author} · Elaborado em ${dataBr(sch.elaboratedAt)} · Tipo: ${sch.type === "W5H2" ? "5W2H" : "Geral"} · Cronograma a partir de ${mes(start)}${sch.mode === "DEFINED" ? " · Versão final" : " · Rascunho"}`,
+            `Autor: ${sch.author} · Elaborado em ${dataBr(sch.elaboratedAt)} · Tipo: ${sch.type === "W5H2" ? "5W2H" : "Geral"} · Cronograma a partir de ${mes(start)}${sch.mode === "DEFINED" ? " · Versão final" : ""}`,
           );
-          const w = [frac(0.55), frac(0.2), frac(0.25)];
+          const w = [frac(0.4), frac(0.17), frac(0.18), frac(0.25)];
           drawRow(
             [
               { text: "AÇÃO", w: w[0]!, size: 9, fill: C_GRAY_BAR, color: C_INK },
               { text: "RESPONSÁVEL", w: w[1]!, size: 9, fill: C_GRAY_BAR, color: C_INK },
               { text: "QUANDO", w: w[2]!, size: 9, fill: C_GRAY_BAR, color: C_INK },
+              { text: "EVIDÊNCIA DE CONCLUSÃO", w: w[3]!, size: 8, fill: C_GRAY_BAR, color: C_INK },
             ],
             { minH: 24, borderColor: C_GRAY_BAR },
           );
@@ -1381,13 +1439,13 @@ export class PgrPdfService {
               if (it.how) lines.push(`Como: ${it.how}`);
               if (it.totalCost != null) lines.push(`Custo total: R$ ${Number(it.totalCost).toFixed(2).replace(".", ",")}`);
               if (it.priority) lines.push(`Prioridade: ${it.priority}`);
-              if (it.followUp) lines.push(`Acompanhamento: ${it.followUp}`);
             }
             drawRow(
               [
                 { text: lines.join("\n"), w: w[0]!, size: 8.5, valign: "top" },
-                { text: it.responsible ?? "—", w: w[1]!, size: 8.5, valign: "top" },
+                { text: it.responsible ?? PENDENTE_TXT, w: w[1]!, size: 8.5, valign: "top", color: it.responsible ? C_BODY : C_MUTED },
                 { text: it.months.length ? it.months.map(mes).join(", ") : "—", w: w[2]!, size: 8.5, valign: "top" },
+                { text: it.followUp?.trim() || PENDENTE_TXT, w: w[3]!, size: 8.5, valign: "top", color: it.followUp?.trim() ? C_BODY : C_MUTED },
               ],
               { minH: 28 },
             );
@@ -1395,7 +1453,7 @@ export class PgrPdfService {
         }
       }
 
-      function drawPlanoAcoes() {
+      function drawPlanoAcoes(_x = true) {
         const fields: [string, string | null][] = [
           ["Procedimento de trabalho", pgr.procedimentoTrabalho],
           ["Treinamentos necessários", pgr.treinamentosNecessarios],
@@ -1413,7 +1471,7 @@ export class PgrPdfService {
         }
       }
 
-      function drawCronograma() {
+      function drawCronograma(_x = true) {
         const months = cronogramaMonths(pgr.validFrom, pgr.validUntil);
         const items: any[] = pgr.cronograma;
         const firstW = frac(0.26);
@@ -1421,6 +1479,8 @@ export class PgrPdfService {
 
         for (let start = 0; start < months.length; start += 12) {
           const chunk = months.slice(start, start + 12);
+          // o plano é anual: blocos seguintes só aparecem se houver ação marcada neles
+          if (start > 0 && !items.some((it: any) => it.marks.some((mk: any) => chunk.some((m) => m.year === mk.year && m.month === mk.month)))) continue;
           const tableW = firstW + chunk.length * monthW;
           const drawHeader = () => {
             drawRow(

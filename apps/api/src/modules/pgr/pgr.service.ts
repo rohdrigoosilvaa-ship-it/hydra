@@ -7,7 +7,7 @@ import type { ExposureType, Prisma, RiskLevel } from "@hydra/db";
 import { assertCompanyInScope, companyScopeWhere } from "../org/scope.util";
 import { copyGheStructure } from "./ghe-copy.util";
 import { computePgrProgress } from "./pgr-progress.util";
-import { NOT_EVALUATED } from "./risk-level.util";
+import { NOT_EVALUATED, exceedsLimit } from "./risk-level.util";
 
 @Injectable()
 export class PgrService {
@@ -328,8 +328,10 @@ const RISK_GRID = [
 const LEVEL_TO_ENUM: Record<number, RiskLevel> = { 1: "IRRELEVANT", 2: "LOW", 3: "MEDIUM", 4: "HIGH", 5: "CRITICAL" };
 const LEVEL_CLASSIFICATION: Record<number, string> = { 1: "Aceitável", 2: "Tolerável", 3: "Moderado", 4: "Substancial", 5: "Intolerável" };
 
-function positionRiskLevel(probability: number | null, severity: number | null): number | null {
-  return probability && severity ? RISK_GRID[probability - 1]![severity - 1]! : null;
+function positionRiskLevel(probability: number | null, severity: number | null, aboveLimit = false): number | null {
+  if (!probability || !severity) return null;
+  const level = RISK_GRID[probability - 1]![severity - 1]!;
+  return aboveLimit ? Math.max(level, 4) : level; // acima do LT = no mínimo Alto
 }
 
 /** Último dia do mês "AAAA-MM". */
@@ -359,7 +361,7 @@ async function addRisksToGhe(
   for (const pos of positions) {
     for (const r of pos.risks) {
       if (present.has(r.hazardId)) continue;
-      const level = positionRiskLevel(r.probability, r.severity) ?? 0;
+      const level = positionRiskLevel(r.probability, r.severity, exceedsLimit(r.measurementValue, r.measurementLimit)) ?? 0;
       const cur = byHazard.get(r.hazardId);
       if (!cur || level > cur.level) byHazard.set(r.hazardId, { risk: r, level });
     }

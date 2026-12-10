@@ -78,8 +78,8 @@ function ProbabilityHelp({ table }: { table: HelpTable }) {
 }
 
 /** Matriz de risco: à esquerda Risco × Certeza, à direita Probabilidade × Severidade (X marca a escolha). */
-export function RiskMatrix({ value }: { value: Assessment }) {
-  const result = riskResult(value.probability, value.severity, value.certainty);
+export function RiskMatrix({ value, aboveLimit = false }: { value: Assessment; aboveLimit?: boolean }) {
+  const result = riskResult(value.probability, value.severity, value.certainty, aboveLimit);
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2" aria-label="Matriz de risco">
       <div>
@@ -128,9 +128,9 @@ export function RiskMatrix({ value }: { value: Assessment }) {
 }
 
 /** Probabilidade → Severidade → Estimativa → Resultado, com os "?" de ajuda e a matriz de risco. */
-export function RiskAssessment({ value, onChange }: { value: Assessment; onChange: (v: Assessment) => void }) {
+export function RiskAssessment({ value, onChange, aboveLimit = false }: { value: Assessment; onChange: (v: Assessment) => void; aboveLimit?: boolean }) {
   const [help, setHelp] = useState<Help | null>(null);
-  const result = riskResult(value.probability, value.severity, value.certainty);
+  const result = riskResult(value.probability, value.severity, value.certainty, aboveLimit);
   const pick = (k: keyof Assessment) => (e: React.ChangeEvent<HTMLSelectElement>) =>
     onChange({ ...value, [k]: e.target.value ? Number(e.target.value) : null });
 
@@ -191,7 +191,7 @@ export function RiskAssessment({ value, onChange }: { value: Assessment; onChang
       {result?.action && (
         <p className="text-sm text-ink"><span className="font-semibold">Ação recomendada:</span> {result.action}</p>
       )}
-      {value.probability && <RiskMatrix value={value} />}
+      {value.probability && <RiskMatrix value={value} aboveLimit={aboveLimit} />}
 
       {help?.kind === "table" && (
         <Overlay title={help.table.title} onClose={() => setHelp(null)}>
@@ -200,7 +200,7 @@ export function RiskAssessment({ value, onChange }: { value: Assessment; onChang
       )}
       {help?.kind === "matrix" && (
         <Overlay title="Matriz de risco" onClose={() => setHelp(null)}>
-          <RiskMatrix value={value} />
+          <RiskMatrix value={value} aboveLimit={aboveLimit} />
         </Overlay>
       )}
     </div>

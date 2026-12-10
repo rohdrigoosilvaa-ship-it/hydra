@@ -26,7 +26,7 @@ export function defaultModelHtml(): string {
   chapter(4, T.DEFINICOES.map(term).join("") + T.DEFINICOES_FINAIS.map(p).join(""));
   chapter(7, T.DIVULGACOES.map(p).join(""));
   chapter(8, T.REGISTRO.map(p).join(""));
-  chapter(9, p(T.GARANTIA_IMPLEMENTACAO));
+  chapter(9, p(T.GARANTIA_IMPLEMENTACAO) + T.GESTAO_NR1.map((g) => `<h2>${esc(g.title)}</h2>${p(g.text)}`).join(""));
   chapter(10, T.CONSIDERACOES_GERAIS.map(p).join(""));
   return parts.join("\n");
 }

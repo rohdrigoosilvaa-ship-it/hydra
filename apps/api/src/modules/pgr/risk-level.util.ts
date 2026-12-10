@@ -15,8 +15,10 @@ const LEVELS: RiskLevel[] = ["IRRELEVANT", "LOW", "MEDIUM", "HIGH", "CRITICAL"];
 
 const clamp = (n: number) => Math.min(5, Math.max(1, Math.round(n) || 1));
 
-export function computeRiskLevel(probability: number, severity: number): RiskLevel {
-  return LEVELS[GRID[clamp(probability) - 1]![clamp(severity) - 1]! - 1]!;
+export function computeRiskLevel(probability: number, severity: number, exceedsLimit = false): RiskLevel {
+  const idx = GRID[clamp(probability) - 1]![clamp(severity) - 1]! - 1;
+  // exposição acima do LT = no mínimo Alto (nível 4), independentemente da matriz
+  return LEVELS[exceedsLimit ? Math.max(idx, 3) : idx]!;
 }
 
 const LABEL: Record<RiskLevel, string> = { IRRELEVANT: "Irrelevante", LOW: "Baixo", MEDIUM: "Médio", HIGH: "Alto", CRITICAL: "Crítico" };
@@ -37,3 +39,25 @@ export const riskClassification = (level: RiskLevel) => CLASSIFICATION[level];
 
 /** Risco ainda não avaliado: marcador sem valor (nunca é "aceitável"). */
 export const NOT_EVALUATED = { probability: 1, severity: 1, riskLevel: "IRRELEVANT" as RiskLevel, classification: "Não avaliado", evaluated: false };
+
+/**
+ * Regra da metodologia: exposição medida acima do limite de tolerância (LT) = probabilidade no mínimo 4
+ * (Provável), ou seja, risco no mínimo Alto, independentemente da probabilidade informada.
+ * Só vale quando há medição e limite; sem medição, a probabilidade informada é mantida.
+ */
+export function exceedsLimit(value: unknown, limit: unknown): boolean {
+  const v = value == null || value === "" ? NaN : Number(value);
+  const l = limit == null || limit === "" ? NaN : Number(limit);
+  return !Number.isNaN(v) && !Number.isNaN(l) && l > 0 && v > l;
+}
+
+export function exposureFloor(
+  probability: number | null | undefined,
+  value: unknown,
+  limit: unknown,
+): number | null | undefined {
+  const v = value == null || value === "" ? NaN : Number(value);
+  const l = limit == null || limit === "" ? NaN : Number(limit);
+  if (probability == null || Number.isNaN(v) || Number.isNaN(l) || l <= 0) return probability;
+  return v > l && probability < 4 ? 4 : probability;
+}
